@@ -4,19 +4,19 @@ export function source(entry, side = 'after') {
   return '/media/' + entry.project + '/' + entry.id + '/' + side + '/' + entry.study[side].id;
 }
 
-export function preview(entry) {
-  const movie = entry.study.after.type.startsWith('video/');
+export function preview(entry, side = 'after') {
+  const movie = entry.study[side].type.startsWith('video/');
   const media = document.createElement(movie ? 'video' : 'img');
   if (movie) {
     media.muted = true;
     media.preload = 'metadata';
     media.playsInline = true;
   } else {
-    media.loading = 'lazy';
+    media.loading = 'eager';
     media.alt = '';
     media.decoding = 'async';
   }
-  media.dataset.src = source(entry);
+  media.dataset.src = source(entry, side);
   return media;
 }
 
@@ -160,6 +160,7 @@ export function display(entry, side, pin, time) {
 
 export function expand(wide) {
   document.body.classList.toggle('wide', wide);
+  for (const e of document.querySelectorAll('header, #tools, #strip, aside')) e.inert = wide;
   const label = wide ? 'Return to review' : 'Expand viewer';
   get('expand').title = label + ' (F)';
   get('expand').setAttribute('aria-label', label);

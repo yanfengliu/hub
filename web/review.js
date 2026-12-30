@@ -109,6 +109,14 @@ function browse() {
   for (const id of ['prev', 'next']) get(id).disabled = entries.length < 2;
   strip.hidden = entries.length <= 1;
   reveal();
+  // Load the visible row immediately, before the observer's first callback.
+  const left = strip.scrollLeft, right = left + strip.clientWidth;
+  for (const button of strip.children) {
+    if (button.offsetLeft > right) break;
+    if (button.offsetLeft + button.offsetWidth < left) continue;
+    const img = button.firstElementChild;
+    if (!img.hasAttribute('src')) { img.src = img.dataset.src; loader.unobserve(img); }
+  }
 }
 
 function locate(row) {
@@ -142,7 +150,10 @@ function drawNotes(focus) {
     if (row.note) card.append(el('p', row.note, 'reply'));
     container.prepend(card);
     if (row.side === data.side && row.x != null && (row.state !== 'resolved' || focus?.id === row.id)) {
-      dots.push({ ...row, label: number, select: () => card.focus() });
+      dots.push({ ...row, label: number, select: () => {
+        expand(false);
+        card.focus();
+      } });
     }
   }
   if (marker) dots.push({ ...marker, select: unpin });

@@ -33,7 +33,7 @@ header{border-bottom:1px solid var(--line);background:#fff}
 #keys{color:var(--muted)}
 #keys svg{width:20px;height:20px}
 #tools{gap:24px;padding:25px 0}
-#projects{gap:4px;white-space:nowrap;min-width:0;overflow-x:auto;padding:5px;margin:-5px;scrollbar-width:none}
+#projects{position:relative;gap:4px;white-space:nowrap;min-width:0;overflow-x:auto;padding:5px;margin:-5px;scrollbar-width:none}
 #projects button{padding:7px 15px;color:#575a54;font-size:14px;font-weight:520;border-radius:24px}
 #projects button:hover,.icon-button:hover,button.resolve:hover{background:var(--soft);color:var(--ink)}
 #projects button[aria-current=true]{background:var(--ink);color:#fff}
@@ -69,7 +69,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid #dedfd9
 .icon-button[aria-pressed=true]{background:var(--ink);color:#fff}
 #strip{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 9 * 9px) / 10);gap:9px;overflow-x:auto;margin:-4px;padding:4px 4px 10px;scrollbar-width:thin;scrollbar-color:#d5d6d1 transparent}
 #strip button{display:block;position:relative;min-width:0;aspect-ratio:1.52;border-radius:5px;background:var(--soft);overflow:hidden}
-#strip button>*:first-child,.poster>*{display:block;width:100%;height:100%;object-fit:cover}
+#strip button>*:first-child,.poster>*{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 #strip button span{position:absolute;background:#171814c9;bottom:3px;left:3px;border-radius:2px;color:white;padding:1px 4px;font-size:10px}
 #strip button[aria-current=true]{outline:2px solid var(--ink);outline-offset:2px}
 #strip button[aria-current=false]{opacity:.69}
@@ -131,7 +131,7 @@ select{padding:6px 12px;background:#fff;border:1px solid var(--line);border-radi
 .title{font-size:21px;line-height:1.25;text-align:left;letter-spacing:-.025em;margin:5px 0}
 .excerpt p{color:#474a43}
 .excerpt small{display:block;color:var(--muted);font-size:13px;margin-top:6px}
-.poster{width:100%;aspect-ratio:1.68;overflow:hidden;background:var(--soft);font-size:24px;border-radius:6px}
+.poster{position:relative;width:100%;aspect-ratio:1.68;overflow:hidden;background:var(--soft);font-size:24px;border-radius:6px}
 .outcome{display:grid;justify-items:end;gap:10px;font-size:14px}
 dialog{width:min(420px,95vw);padding:28px;color:var(--ink);border:1px solid var(--line);border-radius:14px}
 dialog::backdrop{background:#14141158}
@@ -147,7 +147,7 @@ dialog dd{text-align:right}
 }
 @media(max-width:900px){
   #tools{padding:17px 0;flex-wrap:wrap;gap:10px}
-  #projects{width:100%}
+  #projects{width:100%;flex-wrap:wrap;row-gap:4px;overflow:visible;white-space:normal}
   .search{position:absolute;right:var(--space);top:19px}
   .connection,#keys{display:none}
   #review{grid-template-columns:minmax(0,1fr);gap:23px}
@@ -164,7 +164,9 @@ dialog dd{text-align:right}
   #pages{order:3;width:100%;margin:0;height:45px}
   .search{position:absolute;top:13px;max-width:60vw}
   .search kbd{display:none}
-  #tools{padding:15px 0}
+  #tools{padding:13px 0}
+  #projects{gap:3px}
+  #projects button{font-size:13px;padding:6px 10px}
   #screen{height:min(67vw,59svh)}
   #strip{grid-auto-columns:calc((100% - 4 * 8px) / 5);gap:8px}
   #which{top:8px;left:8px;padding:3px 7px;font-size:11px}

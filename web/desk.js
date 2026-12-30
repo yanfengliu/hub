@@ -8,7 +8,7 @@ let db, tag, page, filter, side, item, note, search = '';
 let active = true, stateID = 0, pending = 0;
 let feedbackFilter = 'unresolved', activityFilter = 'latest';
 
-function route() {
+function route(visit = true) {
   const url = new URL(location.href);
   const [a, b, c] = url.hash.slice(1).split('/');
   page = ['review', 'activity', 'feedback'].includes(a) ? a : 'review';
@@ -16,7 +16,7 @@ function route() {
   search = (url.searchParams.get('q') || '').slice(0, 120);
   item = db.entries.find(e => e.project === b && e.key === c);
   side = url.searchParams.get('side') === 'before' && item?.study?.before ? 'before' : 'after';
-  note = db.feedback.find(f => f.entryId === item?.id && f.id === Number(url.searchParams.get('pin')));
+  note = visit ? db.feedback.find(f => f.entryId === item?.id && f.id === Number(url.searchParams.get('pin'))) : undefined;
   if (filter && !project(filter)) filter = '';
   if (b && c && !item) return false;
   return true;
@@ -73,6 +73,9 @@ function projectTabs() {
     }
   }
   for (const b of bar.children) b.setAttribute('aria-current', String(filter === b.dataset.project));
+  const selected = bar.querySelector('[aria-current=true]');
+  if (selected.offsetLeft < bar.scrollLeft || selected.offsetLeft + selected.offsetWidth > bar.scrollLeft + bar.clientWidth)
+    bar.scrollLeft = selected.offsetLeft - (bar.clientWidth - selected.offsetWidth) / 2;
 }
 function empty(title, subtitle, command) {
   const block = get('empty');
@@ -94,7 +97,7 @@ function row(entry, comment) {
   const go = () => show(entry, comment?.side, comment);
   media.onclick = go;
   if (entry.study) {
-    const thumb = preview(entry);
+    const thumb = preview(entry, comment?.side);
     scroll.observe(thumb);
     media.append(thumb);
   } else media.textContent = '↗';
@@ -106,7 +109,7 @@ function row(entry, comment) {
   if (comment?.note) copy.append(el('p', comment.note, 'reply'));
   const attrs = comment
     ? [comment.side && label(comment.side), comment.seconds != null && comment.seconds.toFixed(2) + ' s',
-       entry.revision?.slice(0, 8), new Date(comment.created).toLocaleDateString()]
+       (comment.side === 'before' ? entry.study.beforeRevision : entry.revision)?.slice(0, 8), new Date(comment.created).toLocaleDateString()]
     : [entry.actor, entry.stage && label(entry.stage), entry.revision?.slice(0, 8), when(entry)];
   copy.append(el('small', attrs.filter(Boolean).join('  ·  ')));
   const outcome = el('div', null, 'outcome');
@@ -175,7 +178,9 @@ function render() {
   if (searchBox.value !== search) searchBox.value = search;
   searchBox.placeholder = { review: 'Search studies', activity: 'Search updates', feedback: 'Search feedback' }[page];
   projectTabs();
-  get('empty').hidden = get('review').hidden = get('list').hidden = true;
+  get('empty').hidden = true;
+  get('review').hidden = page !== 'review' || !db.projects.length;
+  get('list').hidden = page === 'review' || !db.projects.length;
   const count = db.feedback.filter(f => f.state !== 'resolved' && (!filter || f.project === filter)).length;
   get('count').textContent = count;
   get('count').hidden = !count;
@@ -203,6 +208,7 @@ function render() {
     history.replaceState(null, '', link());
   }
   if (!item) {
+    get('review').hidden = true;
     hideReview();
     return empty(search ? 'No matching studies' : 'Waiting for a first update',
       search ? 'Try another phrase or project.' : 'Use submit_progress or the Hub command line to share a change.');
@@ -228,8 +234,9 @@ async function refresh(force = false) {
     const updated = await reply.json();
     if (version !== stateID) return;
     tag = reply.headers.get('etag');
+    const visit = !db;
     db = updated;
-    if (route()) render();
+    if (route(visit)) render();
     else {
       get('review').hidden = get('list').hidden = true;
       empty('Study unavailable', 'This link refers to a study outside the current library.');
@@ -285,7 +292,7 @@ window.onkeydown = e => {
     return;
   }
   if (e.key === '?') dialog.showModal();
-  else if (e.key === '/') { e.preventDefault(); get('search').focus(); }
+  else if (e.key === '/' && !document.body.classList.contains('wide')) { e.preventDefault(); get('search').focus(); }
   else if (page === 'review' && item) shortcut(e);
 };
 document.addEventListener('visibilitychange', () => {
