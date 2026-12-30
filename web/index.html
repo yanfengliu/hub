@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Hub</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/hub.css">
+<script type="module" src="/desk.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <a href="#review" id="brand" aria-label="Hub home"><img src="/mark.svg" alt="">Hub</a>
+    <nav id="pages" aria-label="Workspace">
+      <a href="#review" data-page="review">Review</a>
+      <a href="#activity" data-page="activity">Activity</a>
+      <a href="#feedback" data-page="feedback">Feedback <small id="count" hidden></small></a>
+    </nav>
+    <div class="connection"><i></i><span id="network">Local</span></div>
+    <button class="icon-button" id="keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <div id="tools">
+    <nav id="projects" aria-label="Projects"></nav>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 5.5 5.5"/></svg>
+      <input type="search" id="search" placeholder="Search studies" aria-label="Search" autocomplete="off" maxlength="120">
+      <kbd>/</kbd>
+    </div>
+  </div>
+  <div id="status" role="status"></div>
+  <section id="review" aria-label="Visual review" hidden>
+    <div class="work">
+      <div id="viewer">
+        <div id="screen">
+          <div id="surface"></div>
+          <span id="which" aria-live="polite"></span>
+          <div id="mediaError" hidden>Couldn't open this media. Check the original capture.</div>
+        </div>
+        <div id="controls">
+          <button id="compare" title="Switch frames (B)" aria-keyshortcuts="B">
+            <svg viewBox="0 0 24 24"><path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4 4-4-4 4-4"/></svg>
+            <span>Compare</span><kbd>B</kbd>
+          </button>
+          <div class="step">
+            <button id="prev" class="icon-button" aria-label="Previous study" title="Previous study (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <output id="position" aria-label="Position"></output>
+            <button id="next" class="icon-button" aria-label="Next study" title="Next study (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="actions">
+            <button id="pin" class="icon-button" aria-label="Pin feedback on frame" title="Pin feedback on frame (P)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+            <a id="original" class="icon-button" aria-label="Open original" title="Open full resolution" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a>
+            <button id="expand" class="icon-button" aria-label="Expand viewer" title="Expand viewer (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div id="strip" aria-label="Studies" role="group"></div>
+    </div>
+    <aside>
+      <div id="details">
+        <div id="eyebrow"></div>
+        <h1 id="title"></h1>
+        <p id="copy"></p>
+        <div id="credit"></div>
+        <div id="question" hidden></div>
+        <div class="line">
+          <a id="openBuild" rel="noopener noreferrer" target="_blank" hidden>Open build ↗</a>
+          <button id="specs" aria-expanded="false">Details <span>+</span></button>
+        </div>
+        <dl id="meta" hidden></dl>
+      </div>
+      <section id="conversation" aria-labelledby="thread">
+        <div class="line"><h2 id="thread">Feedback</h2><span id="notesCount"></span></div>
+        <div id="notes"></div>
+        <form id="compose">
+          <textarea id="note" aria-label="Leave feedback" placeholder="Leave feedback…" maxlength="2400" rows="2" required></textarea>
+          <div class="line">
+            <button type="button" id="anchor" title="Attach a pin to the frame">Pin on frame</button>
+            <button id="post" aria-label="Save feedback" title="Save feedback (Ctrl or Cmd + Enter)" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+          </div>
+        </form>
+      </section>
+    </aside>
+  </section>
+  <section id="list" hidden></section>
+  <section id="empty" hidden>
+    <img src="/mark.svg" alt=""><h1></h1><p></p><pre hidden></pre><button hidden></button>
+  </section>
+</main>
+<dialog id="shortcuts">
+  <div class="line"><h2>Keyboard shortcuts</h2><button aria-label="Close">×</button></div>
+  <dl>
+    <dt>Browse studies</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt>Compare versions</dt><dd><kbd>B</kbd></dd>
+    <dt>Expand viewer</dt><dd><kbd>F</kbd></dd>
+    <dt>Place a pin</dt><dd><kbd>P</kbd></dd>
+    <dt>Search</dt><dd><kbd>/</kbd></dd>
+    <dt>Save feedback</dt><dd><kbd>Ctrl / ⌘</kbd> <kbd>Enter</kbd></dd>
+    <dt>Cancel or leave expanded view</dt><dd><kbd>Esc</kbd></dd>
+  </dl>
+</dialog>
+</body>
+</html>
