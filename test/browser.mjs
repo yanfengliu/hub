@@ -216,6 +216,10 @@ async function pinAndReply(page, call, entryId) {
 
   await call('acknowledge_feedback', { id: saved.id, note: reply });
   await expect(page.locator('#notes .reply')).toHaveText(reply, { timeout: 15_000 });
+  await page.locator('#strip').getByRole('button', { name: 'Shoreline' }).click();
+  await expect(page.locator('#title')).toHaveText('Shoreline');
+  await page.locator('#strip').getByRole('button', { name: pair.title }).click();
+  await side(page, 'after');
   await page.getByRole('button', { name: 'Previous study' }).click();
   await expect(page.locator('#title')).toHaveText(later.title);
   await expect(page.locator('#notes .comment, #screen .pin')).toHaveCount(0);
@@ -261,6 +265,18 @@ async function filters(page) {
   await search.fill('beacon');
   await expect(page.locator('#title')).toHaveText(pair.title);
   await expect(page.locator('#position')).toHaveText('1 / 1');
+  await page.locator('#compare').click();
+  await side(page, 'before');
+  await page.getByRole('link', { name: 'Activity' }).click();
+  await expect(search).toHaveValue('');
+  await page.getByRole('link', { name: 'Review' }).click();
+  await expect(search).toHaveValue('beacon');
+  await side(page, 'before');
+  await page.getByRole('button', { name: 'Ridge', exact: true }).click();
+  await expect(search).toHaveValue('');
+  await page.getByRole('button', { name: 'All projects', exact: true }).click();
+  await expect(search).toHaveValue('beacon');
+  await side(page, 'before');
   await search.fill('');
   await search.press('Escape');
   await expect(search).not.toBeFocused();
@@ -279,6 +295,17 @@ async function mobile(page, link) {
   await side(page, 'before');
   await expect(page.locator('#screen .pin')).toHaveCount(1);
   await fits(page, phone.width);
+  // A long earlier caption makes the page taller. Keep the control visible
+  // near the top while the rest of the long page is scrolled out of view.
+  const compare = page.locator('#compare');
+  await compare.evaluate(control => window.scrollTo(0, control.getBoundingClientRect().top + scrollY - 56));
+  const button = await compare.boundingBox();
+  assert.ok(button.y >= 0 && button.y <= 60);
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.click(button.x + 18, button.y + 14);
+    await side(page, i % 2 ? 'before' : 'after');
+    assert.deepEqual(await compare.boundingBox(), button, 'Scrolled comparison moved');
+  }
   await page.locator('#compare').click();
   await side(page, 'after');
   await expect(page.locator('#screen .pin')).toHaveCount(0);

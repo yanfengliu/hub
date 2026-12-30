@@ -24,7 +24,7 @@ function detail(item, project, side) {
   const prior = side === 'before';
   get('eyebrow').textContent = project.name + '  /  ' + label(item.stream);
   get('title').textContent = item.title;
-  get('copy').textContent = prior && study?.beforeNote ? study.beforeNote : item.summary;
+  get('copy').textContent = prior ? study.beforeNote || 'In the updated view — ' + item.summary : item.summary;
   const credit = get('credit');
   credit.replaceChildren(el('span', status[item.status], item.status), el('span', item.actor));
   const open = get('openBuild');
@@ -194,11 +194,15 @@ export function review(state, handlers) {
   actions = handlers;
   const { item, project, side, focus } = data;
   const key = contextKey();
+  // On a short screen the lower edge of the document can otherwise lift
+  // the entire viewer when the shorter caption replaces the longer one.
+  const same = priorKey?.split(':')[0] === String(item.id);
+  document.body.style.minHeight = same && window.scrollY ? Math.ceil(window.scrollY + innerHeight) + 'px' : '';
   if (priorKey !== key) {
     const draft = drafts.get(key);
     marker = draft?.marker;
     note.value = draft?.body ?? '';
-    if (priorKey?.split(':')[0] !== String(item.id)) {
+    if (!same) {
       get('details').parentElement.scrollTop = 0;
       get('meta').hidden = true;
       get('specs').setAttribute('aria-expanded', 'false');
@@ -218,6 +222,7 @@ export function review(state, handlers) {
 
 export function hideReview() {
   priorKey = undefined;
+  document.body.style.minHeight = '';
   display();
   expand(false);
 }

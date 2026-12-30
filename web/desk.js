@@ -40,14 +40,24 @@ function navigate(replace) {
 function show(next, nextSide = 'after', pin) {
   const replace = page === 'review' && item?.id === next.id;
   if (page !== 'review') search = '';
-  item = next;
+  // The thumbnail's click handler can outlive a feedback-only refresh.
+  item = byId(next.id);
   page = 'review';
   side = nextSide;
   note = pin;
   navigate(replace);
 }
-function section(dest, id = filter) {
-  page = dest; filter = id; item = note = undefined; side = 'after'; search = '';
+// A section remembers its own query. A deliberate visit to the logo or
+// empty-state reset always starts from the newest study.
+const places = new Map();
+function section(dest, id = filter, start = false) {
+  const prior = start ? null : places.get(dest + '/' + id);
+  page = dest;
+  filter = id;
+  item = prior && byId(prior.id);
+  side = prior?.side ?? 'after';
+  search = prior?.search ?? '';
+  note = undefined;
   expand(false);
   navigate(false);
 }
@@ -87,7 +97,7 @@ function empty(title, subtitle, command) {
   const reset = block.querySelector('button');
   reset.hidden = !search && !filter;
   reset.textContent = 'Show all projects';
-  reset.onclick = () => section(page, '');
+  reset.onclick = () => section(page, '', true);
 }
 
 function row(entry, comment) {
@@ -186,8 +196,10 @@ function render() {
   get('count').hidden = !count;
   scroll.disconnect();
   const q = search.trim().toLowerCase();
+  if (page !== 'review') places.set(page + '/' + filter, { search });
   const found = db.entries.filter(e => (!filter || e.project === filter) && (!q || [
-    e.title, project(e.project).name, e.actor, e.stream, e.key, e.question, e.summary, e.revision, e.study?.camera,
+    e.title, project(e.project).name, e.actor, e.stream, e.key, e.question, e.summary, e.revision,
+    e.study?.camera, e.study?.beforeNote, e.study?.beforeRevision,
   ].join(' ').toLowerCase().includes(q)));
   document.title = label(page) + ' · Hub';
   if (!db.projects.length) {
@@ -213,6 +225,7 @@ function render() {
     return empty(search ? 'No matching studies' : 'Waiting for a first update',
       search ? 'Try another phrase or project.' : 'Use submit_progress or the Hub command line to share a change.');
   }
+  places.set('review/' + filter, { id: item.id, side, search });
   document.title = item.title + ' · Hub';
   get('review').hidden = false;
   review({ entries: visual, item, project: project(item.project), comments: db.feedback, side, focus: note },
@@ -273,7 +286,7 @@ function resolve(row) {
 for (const tab of get('pages').children) {
   tab.onclick = e => { e.preventDefault(); section(tab.dataset.page); };
 }
-get('brand').onclick = e => { e.preventDefault(); section('review', ''); };
+get('brand').onclick = e => { e.preventDefault(); section('review', '', true); };
 get('search').oninput = e => {
   search = e.target.value;
   item = note = undefined;
