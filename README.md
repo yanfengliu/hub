@@ -110,6 +110,8 @@ node bin/hub.mjs import coast archive.json --from ../gallery
 
 The import reads from the chosen folder for this command alone. A failed row stops the import and reports its position. Earlier rows are preserved for retry. Live submissions take priority over archive entries. Dated imports use the observation time. Entries without a date follow in reverse insertion order.
 
+For a large archive, run `npm run previews` after importing. This optional command uses the installed Chrome offline to make small JPEGs for the strip and lists. It reuses existing previews on the next run. It requires the development dependencies and a filesystem that supports hard links. Skip this step if those are unavailable. The viewer uses original media for the large image and comparisons in either case.
+
 ## Privacy and checks
 
 Hub binds to IPv4 loopback. Use a trusted account and machine. The viewer shares all registered projects with its local user. There is no login or remote sharing. Registration scopes the MCP interface. An agent with independent filesystem access retains its existing permissions.

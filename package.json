@@ -11,6 +11,7 @@
     "start": "node bin/hub.mjs serve",
     "hub": "node bin/hub.mjs",
     "mcp": "node bin/mcp.mjs",
+    "previews": "node bin/previews.mjs",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser.mjs",
     "verify": "npm test && npm run test:browser"

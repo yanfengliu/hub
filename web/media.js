@@ -5,7 +5,8 @@ export function source(entry, side = 'after') {
 }
 
 export function preview(entry, side = 'after') {
-  const movie = entry.study[side].type.startsWith('video/');
+  const cached = entry.study[side].preview;
+  const movie = !cached && entry.study[side].type.startsWith('video/');
   const media = document.createElement(movie ? 'video' : 'img');
   if (movie) {
     media.muted = true;
@@ -16,7 +17,14 @@ export function preview(entry, side = 'after') {
     media.alt = '';
     media.decoding = 'async';
   }
-  media.dataset.src = source(entry, side);
+  const original = source(entry, side);
+  media.dataset.src = cached ? original.replace('/media/', '/preview/') : original;
+  if (cached) media.onerror = () => {
+    media.onerror = null;
+    const fallback = preview({ ...entry, study: { [side]: { ...entry.study[side], preview: false } } }, side);
+    fallback.src = original;
+    media.replaceWith(fallback);
+  };
   return media;
 }
 

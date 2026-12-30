@@ -87,7 +87,7 @@ function respond(lib, req, res) {
     }
     if (path === '/api/desk') {
       if (headers['x-hub'] !== '1') return send(res, 403, { error: 'Use the local reviewer.' });
-      const data = lib.desk();
+      const data = lib.desk({ previews: true });
       const tag = '"' + data.version + '"';
       res.setHeader('ETag', tag);
       if (headers['if-none-match'] === tag) {
@@ -97,10 +97,11 @@ function respond(lib, req, res) {
       }
       return send(res, 200, data);
     }
-    const frame = /^\/media\/([a-z0-9-]{1,63})\/(\d+)\/(before|after)\/([a-f0-9]{64}\.\w+)$/.exec(path);
+    const frame = /^\/(media|preview)\/([a-z0-9-]{1,63})\/(\d+)\/(before|after)\/([a-f0-9]{64}\.\w+)$/.exec(path);
     if (frame) {
-      const asset = lib.media(frame[1], Number(frame[2]), frame[3]);
-      if (asset.id === frame[4]) return stream(req, res, asset);
+      const [, kind, project, id, side, key] = frame;
+      const asset = lib.media(project, Number(id), side, kind === 'preview');
+      if (asset?.id === key) return stream(req, res, asset);
     }
   }
   send(res, 404, { error: 'Not found.' });

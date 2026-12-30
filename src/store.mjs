@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
@@ -172,23 +172,50 @@ export class Library {
     return { project: info, streams, unread: count };
   }
 
-  desk() {
+  // Thumbnails are a disposable local cache. A library copied without it
+  // continues to serve every original and retain all its feedback.
+  #previews() {
+    const dir = join(this.#home, 'previews');
+    try {
+      if (relative(dir, directory(dir))) return new Set();
+      return new Set(readdirSync(dir, { withFileTypes: true })
+        .filter(f => f.isFile() && f.name.endsWith('.jpg'))
+        .map(f => f.name.slice(0, -4)));
+    } catch {
+      return new Set();
+    }
+  }
+
+  desk({ previews = false } = {}) {
     this.#db.exec('BEGIN');
     try {
       const projects = this.#db.prepare('SELECT id,name,url,repo FROM project ORDER BY rowid').all();
       const entries = this.#db.prepare('SELECT ' + recordFields + ' FROM entry ORDER BY ' + order).all().map(entry);
       const feedback = this.#db.prepare('SELECT f.*,e.project,e.stream FROM feedback f JOIN entry e ON f.entryId=e.id ORDER BY f.id DESC').all();
-      const version = createHash('sha256').update(JSON.stringify([projects, entries.length, feedback])).digest('hex');
+      if (previews) {
+        const available = this.#previews();
+        for (const item of entries) for (const side of ['before', 'after']) {
+          const frame = item.study?.[side];
+          if (frame && available.has(frame.id)) frame.preview = true;
+        }
+      }
+      const version = createHash('sha256').update(JSON.stringify([projects, entries, feedback])).digest('hex');
       return { projects, entries, feedback, version };
     } finally {
       this.#db.exec('COMMIT');
     }
   }
 
-  media(project, id, side) {
+  media(project, id, side, preview = false) {
     if (!['before', 'after'].includes(side)) throw new ReviewError('Unknown side.');
     const asset = this.#entry(project, id).study?.[side];
     if (!asset || !/^[a-f0-9]{64}\.(png|jpg|webp|webm|mp4)$/.test(asset.id)) throw new ReviewError('Unknown media.');
+    if (preview) {
+      const path = join(this.#home, 'previews', asset.id + '.jpg');
+      const stat = lstatSync(path, { throwIfNoEntry: false });
+      if (!stat?.isFile() || stat.size < 6 || stat.size > 256 * 1024 || relative(path, realpathSync.native(path))) return;
+      return { id: asset.id, type: 'image/jpeg', path, bytes: stat.size };
+    }
     return { ...asset, path: join(this.#home, 'media', asset.id) };
   }
 

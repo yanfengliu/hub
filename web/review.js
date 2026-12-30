@@ -80,7 +80,7 @@ const loader = new IntersectionObserver(changes => {
 function browse() {
   const { entries, item } = data;
   const index = entries.findIndex(row => row.id === item.id);
-  const images = entries.map(entry => entry.id).join(',');
+  const images = entries.map(entry => entry.id + (entry.study.after.preview ? '*' : '')).join(',');
   const active = document.activeElement?.parentElement === strip;
   if (thumbs !== images) {
     thumbs = images;

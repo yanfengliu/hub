@@ -167,6 +167,33 @@ reviewTest('immutable media supports complete, single-byte, suffix and open-ende
   await send(path('before').replace('/before/', '/after/'), { status: 404 });
 });
 
+reviewTest('disposable previews refresh in place without changing the original or its other side', async ({ cwd, desk, send }) => {
+  const initial = await desk();
+  const [entry] = initial.entries;
+  const key = entry.study.after.id;
+  const dir = join(cwd, 'library', 'previews');
+  const path = '/preview/lights/' + entry.id + '/after/' + key;
+  assert.equal(entry.study.after.preview, undefined);
+  await send(path, { status: 404 });
+  mkdirSync(dir);
+  const jpeg = Buffer.from('ffd8ffe000040001ffd9', 'hex');
+  writeFileSync(join(dir, key + '.jpg'), jpeg);
+  const fresh = await desk(initial.tag);
+  assert.equal(fresh.entries[0].study.after.preview, true);
+  assert.equal(fresh.entries[0].study.before.preview, undefined);
+  await desk(fresh.tag, 304);
+  const small = await send(path);
+  assert.equal(small.headers['content-type'], 'image/jpeg');
+  assert.deepEqual(small.bytes, jpeg);
+  assert.deepEqual((await send(path.replace('/preview/', '/media/'))).bytes, after);
+  await send(path.replace('/after/', '/before/'), { status: 404 });
+  writeFileSync(join(dir, key + '.jpg'), Buffer.alloc(256 * 1024 + 1));
+  await send(path, { status: 404 });
+  rmSync(join(dir, key + '.jpg'));
+  const restored = await desk(fresh.tag);
+  assert.equal(restored.tag, initial.tag);
+});
+
 reviewTest('feedback stays on the original frame through a later submission, reply and resolution',
   async ({ cwd, cli, desk, post, entryId }) => {
     const initial = await desk();
