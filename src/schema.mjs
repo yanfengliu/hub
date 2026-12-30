@@ -25,7 +25,7 @@ export const projectSchema = z.strictObject({
 const media = words(512).refine(value => {
   if (/[\\:*?"<>|\u0000-\u001f]/.test(value)) return false;
   const parts = value.split('/');
-  return parts.every(p => p.length && !p.startsWith('.') && !/[. ]$/.test(p) &&
+  return parts.every((p,i) => p.length && (!p.startsWith('.') || (i === 0 && p === '.shots')) && !/[. ]$/.test(p) &&
     !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(p)) &&
     /\.(png|jpe?g|webp|webm|mp4)$/i.test(value);
 }, 'Supply a relative media path below the registered folder using forward slashes');

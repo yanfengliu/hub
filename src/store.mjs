@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -41,6 +41,12 @@ function check(schema, input) {
   return parsed.data;
 }
 
+function contains(root, path) {
+  const part = relative(root, path);
+  return !isAbsolute(part) && part !== '..' && !part.startsWith('..' + sep);
+}
+const overlaps = (a, b) => contains(a, b) || contains(b, a);
+
 function entry(row) {
   const { record, imported, ...header } = row;
   return { ...header, imported: Boolean(imported), ...JSON.parse(record) };
@@ -51,10 +57,14 @@ function publicProject(row) {
 }
 
 const recordFields = 'id,project,created,imported,observed,record';
+const order = 'imported ASC,observed DESC,id DESC';
 const feedbackFields = `f.*,e.project,e.stream,e.token AS key,
   json_extract(e.record,'$.title') AS title, json_extract(e.record,'$.revision') AS revision,
   json_extract(e.record,'$.study.camera') AS camera, json_extract(e.record,'$.study.frame') AS frame,
-  json_extract(e.record,'$.study.beforeRevision') AS beforeRevision`;
+  json_extract(e.record,'$.study.beforeRevision') AS beforeRevision,
+  json_extract(e.record,'$.study.seed') AS seed,
+  json_extract(e.record,'$.study.after.id') AS afterAsset,
+  json_extract(e.record,'$.study.before.id') AS beforeAsset`;
 
 export class Library {
   #db;
@@ -63,6 +73,7 @@ export class Library {
   constructor(home = defaultHome()) {
     this.#home = resolve(home);
     mkdirSync(this.#home, { recursive: true, mode: 0o700 });
+    this.#home = directory(this.#home);
     this.#db = new DatabaseSync(join(this.#home, 'reviews.sqlite'), { timeout: 8000, enableForeignKeyConstraints: true });
     try {
       this.#db.exec('PRAGMA busy_timeout=8000; PRAGMA journal_mode=WAL; PRAGMA trusted_schema=OFF;');
@@ -99,8 +110,11 @@ export class Library {
     const { id, name, root, url, repo } = check(projectSchema, options);
     const base = directory(root);
     return this.#write(() => {
-      const prior = this.#db.prepare('SELECT id,root FROM project WHERE id=? OR root=?').all(id, base);
-      if (prior.some(p => p.id !== id || p.root !== base)) throw new ReviewError('The project or its folder is already assigned.');
+      const prior = this.#db.prepare('SELECT id,root FROM project').all();
+      if (overlaps(base, this.#home)) throw new ReviewError('Keep the project separate from the review library.');
+      if (prior.some(p => p.id === id ? p.root !== base : overlaps(p.root, base))) {
+        throw new ReviewError('The project or its folder is already assigned.');
+      }
       this.#db.prepare(`INSERT INTO project(id,name,root,url,repo) VALUES(?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=coalesce(excluded.url,project.url),
         repo=coalesce(excluded.repo,project.repo)`).run(id, name, base, url ?? null, repo ?? null);
@@ -151,8 +165,8 @@ export class Library {
   summary(project) {
     const info = publicProject(this.#project(project));
     const streams = this.#db.prepare(`SELECT ${recordFields} FROM (
-      SELECT *, row_number() OVER(PARTITION BY stream ORDER BY imported ASC,id DESC) AS r FROM entry WHERE project=?
-    ) WHERE r=1 ORDER BY imported ASC,id DESC`).all(project).map(entry);
+      SELECT *, row_number() OVER(PARTITION BY stream ORDER BY ${order}) AS r FROM entry WHERE project=?
+    ) WHERE r=1 ORDER BY ${order}`).all(project).map(entry);
     const { count } = this.#db.prepare(`SELECT count(*) AS count FROM feedback f JOIN entry e ON f.entryId=e.id
       WHERE e.project=? AND f.state='open'`).get(project);
     return { project: info, streams, unread: count };
@@ -162,7 +176,7 @@ export class Library {
     this.#db.exec('BEGIN');
     try {
       const projects = this.#db.prepare('SELECT id,name,url,repo FROM project ORDER BY rowid').all();
-      const entries = this.#db.prepare('SELECT ' + recordFields + ' FROM entry ORDER BY imported ASC,id DESC').all().map(entry);
+      const entries = this.#db.prepare('SELECT ' + recordFields + ' FROM entry ORDER BY ' + order).all().map(entry);
       const feedback = this.#db.prepare('SELECT f.*,e.project,e.stream FROM feedback f JOIN entry e ON f.entryId=e.id ORDER BY f.id DESC').all();
       const version = createHash('sha256').update(JSON.stringify([projects, entries.length, feedback])).digest('hex');
       return { projects, entries, feedback, version };

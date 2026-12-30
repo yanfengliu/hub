@@ -11,7 +11,7 @@ const update = {
   key: 'w1', actor: 'Lighting', stream: 'sky', title: 'Clouds at dawn', summary: 'Compare the shadows.',
   status: 'review', revision: '1234567', question: 'Keep this morning light?',
 };
-const pair = { after: 'a.png', before: 'b.png', beforeRevision: 'abc9876', camera: 'Roof', frame: 35 };
+const pair = { after: 'a.png', before: 'b.png', beforeRevision: 'abc9876', seed: 103, camera: 'Roof', frame: 35 };
 
 function setup(t) {
   const parent = mkdtempSync(join(tmpdir(), 'hub-case-'));
@@ -33,13 +33,15 @@ test('one immutable study survives new updates, duplicate submissions and a dele
   assert.deepEqual(lib.submit('a', first), { entryId: 1, duplicate: true });
   assert.equal(readdirSync(join(home, 'media')).length, 1);
   assert.throws(() => lib.submit('a', { ...first, title: 'Overwritten' }), /Key already/);
-  writeFileSync(join(root, 'a.png'), Buffer.concat([png, Buffer.from('replacement')]));
+  writeFileSync(join(root, 'a.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=', 'base64'));
   assert.throws(() => lib.submit('a', first), /Key already/);
   assert.equal(readdirSync(join(home, 'media')).length, 1);
   const one = lib.comment('a', { entryId: 1, body: 'Look here', side: 'before', x: 0, y: 0.98 });
   assert.equal(one.beforeRevision, pair.beforeRevision);
   assert.equal(one.revision, first.revision);
   assert.equal(one.camera, pair.camera);
+  assert.equal(one.seed, pair.seed);
+  assert.equal(one.beforeAsset, lib.media('a', 1, 'before').id);
   lib.submit('a', { ...first, key: 'w2', revision: '7654321' });
   rmSync(join(root, 'a.png'));
   assert.deepEqual(readFileSync(lib.media('a', 1, 'after').path), png);
@@ -127,4 +129,32 @@ test('concurrent writers publish one revision for one retry key', async t => {
   assert.ok(receipts.every(r => r.entryId === 1));
   assert.equal(lib.desk().entries.length, 1);
   assert.equal(readdirSync(join(home, 'media')).length, 1);
+});
+
+test('a team may use its own capture folder but never enclose another team or the library', t => {
+  const { lib, parent, root, home } = setup(t);
+  const child = join(root, '.shots');
+  mkdirSync(child);
+  writeFileSync(join(child, 'street.png'), png);
+  lib.submit('a', { ...update, study: { after: '.shots/street.png' } });
+  for (const folder of [child, home, join(home, 'media'), parent]) {
+    assert.throws(() => lib.register({ id: 'c', name: 'Wrong', root: folder }), ReviewError);
+  }
+  const base = join(parent, 'games'), nested = join(base, 'game');
+  mkdirSync(nested, { recursive: true });
+  lib.register({ id: 'nested', name: 'Nested', root: nested });
+  assert.throws(() => lib.register({ id: 'parent', name: 'Parent', root: base }), ReviewError);
+  assert.throws(() => lib.register({ id: 'a', name: 'Moved', root: nested }), ReviewError);
+  assert.equal(lib.register({ id: 'a', name: 'Updated', root }).name, 'Updated');
+});
+
+test('older backfills do not displace the most recent original observation', t => {
+  const { lib, root } = setup(t);
+  lib.import('a', update, root, '2024-03-04T20:04:00-04:00');
+  lib.import('a', { ...update, key: 'older' }, root, '2024-03-04T22:00:00Z');
+  lib.import('a', { ...update, key: 'unknown' }, root);
+  assert.equal(lib.summary('a').streams[0].id, 1);
+  assert.deepEqual(lib.desk().entries.map(e => e.id), [1, 2, 3]);
+  lib.submit('a', { ...update, key: 'live' });
+  assert.deepEqual(lib.desk().entries.map(e => e.id), [4, 1, 2, 3]);
 });
