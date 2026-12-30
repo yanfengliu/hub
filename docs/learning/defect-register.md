@@ -1,0 +1,10 @@
+# Review defects
+
+| Symptom | Cause and correction | Recheck |
+| --- | --- | --- |
+| The pointer misses the second comparison click. | Headings and notes can wrap differently. Lay out the stage and controls independently of the text. | Click the same coordinates repeatedly on desktop and at phone width. |
+| A change takes two places in the strip. | Separate image records confuse browsing and comparing. Give one study two sides and one key. | Switch sides with B and move to another study with the arrows. Count slots before and after. |
+| A comment points to the wrong picture. | A note on the earlier frame inherited current media and revision. Read both from the recorded side. | Pin the earlier frame, submit a later revision, open the note and verify the frame and revision. |
+| An incoming update interrupts a draft. | A refresh rebuilt the active editor. Keep the selected study in place while the data changes. | Leave text in the editor and send a change through MCP. Check the draft, focus and play position. |
+
+The browser regressions live in [the interaction check](../../test/browser.mjs).
