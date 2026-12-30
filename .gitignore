@@ -1,0 +1,11 @@
+node_modules/
+.hub/
+.env
+.env.*
+output/
+tmp/
+*.sqlite*
+*.log
+coverage/
+test-results/
+.DS_Store

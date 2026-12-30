@@ -1,0 +1,26 @@
+{
+  "name": "review-hub",
+  "version": "0.1.0",
+  "description": "A local review desk for game projects",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node bin/hub.mjs serve",
+    "hub": "node bin/hub.mjs",
+    "mcp": "node bin/mcp.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.mjs",
+    "verify": "npm test && npm run test:browser"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@playwright/test": "1.66.1"
+  }
+}
