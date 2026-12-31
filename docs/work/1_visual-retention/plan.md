@@ -1,6 +1,6 @@
 # Keep the latest 100 visual updates per project
 
-Status: active
+Status: complete
 Owner: Hub maintainer
 Created: 2026-12-31
 Updated: 2026-12-31
@@ -31,4 +31,4 @@ Use Hub's display order for retention. Keep the original record for retry checks
 
 ## Outcome
 
-In progress.
+Hub commit `71cfc7e47bf58180f8af7966a016efe22f97c7c5` passed all 28 tests and the headless desktop and mobile checks. The [review](reviews/0_implementation.md) records two timeouts and the independent source review. The local cleanup retired 81 older visual updates and removed 272 unshared media and thumbnail files. All 222 retained originals, 222 previews, four notes and prior update records matched the checks taken before cleanup. The five projects are registered. No project originals changed.
