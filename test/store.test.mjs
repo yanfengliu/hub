@@ -158,3 +158,96 @@ test('older backfills do not displace the most recent original observation', t =
   lib.submit('a', { ...update, key: 'live' });
   assert.deepEqual(lib.desk().entries.map(e => e.id), [4, 1, 2, 3]);
 });
+
+const alternate = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4/x8AAwAB//wl3FEAAAAASUVORK5CYII=', 'base64');
+
+function fill(lib, count, offset = 0) {
+  for (let i = offset; i < offset + count; i++) {
+    lib.submit('a', { ...update, stream: 'stream-' + (i % 3), key: 'item-' + i, study: { after: 'b.png' } });
+  }
+}
+
+test('the newest 100 studies span streams, ignoring text and retries, and reclaim only unshared sides after commit', t => {
+  const { lib, root, home } = setup(t);
+  writeFileSync(join(root, 'a.png'), alternate);
+  const first = { ...update, stream: 'unique', study: pair };
+  lib.submit('a', first);
+  const asset = lib.media('a', 1, 'after');
+  const thumb = join(home, 'previews', asset.id + '.jpg');
+  mkdirSync(join(home, 'previews'));
+  writeFileSync(thumb, Buffer.from('ffd8ff11ffd9', 'hex'));
+  writeFileSync(join(home, 'media', 'keep.partial'), 'pending');
+  fill(lib, 99);
+  lib.submit('a', { ...update, key: 'text' });
+  assert.equal(lib.submit('a', first).duplicate, true);
+  assert.equal(lib.desk().entries.filter(e => e.study).length, 100);
+  assert.throws(() => lib.submit('a', { ...first, title: 'Conflict' }), /Key already/);
+  assert.deepEqual(readFileSync(asset.path), alternate);
+  fill(lib, 1, 99);
+  const view = lib.desk().entries;
+  assert.equal(view.length, 102);
+  assert.equal(view.filter(e => e.study).length, 100);
+  assert.equal(view.at(-1).visualRetired, true);
+  assert.equal(lib.summary('a').streams.find(e => e.stream === 'unique').study, undefined);
+  assert.throws(() => lib.media('a', 1, 'after'), /Unknown media/);
+  assert.throws(() => lib.comment('a', { entryId: 1, body: 'Stale' }), /retired/);
+  assert.deepEqual(lib.submit('a', first), { entryId: 1, duplicate: true });
+  for (const name of [asset.path, thumb]) assert.throws(() => readFileSync(name), { code: 'ENOENT' });
+  assert.deepEqual(readFileSync(join(root, 'a.png')), alternate);
+  assert.equal(readFileSync(join(home, 'media', 'keep.partial'), 'utf8'), 'pending');
+  assert.deepEqual(readFileSync(lib.media('a', 2, 'after').path), png);
+});
+
+test('archive order, feedback and other projects protect the right assets outside the review strip', t => {
+  const { lib, root, other, home } = setup(t);
+  writeFileSync(join(root, 'a.png'), alternate);
+  writeFileSync(join(other, 'a.png'), alternate);
+  const old = { ...update, study: pair };
+  lib.import('a', old, root, '2026-01-01T00:00:00Z');
+  const pin = lib.comment('a', { entryId: 1, body: 'Keep', side: 'before' });
+  lib.resolve('a', { id: pin.id, resolved: true });
+  lib.submit('b', { ...update, study: { after: 'a.png' } });
+  fill(lib, 99);
+  const newer = lib.import('a', { ...old, key: 'newer' }, root, '2026-02-01T00:00:00Z');
+  const older = lib.import('a', { ...old, key: 'older' }, root, '2025-02-01T00:00:00Z');
+  const again = new Library(home);
+  try {
+    const entries = again.desk().entries;
+    assert.equal(entries.filter(e => e.project === 'a' && e.study && !e.feedbackOnly).length, 100);
+    assert.ok(entries.find(e => e.id === newer.entryId).study);
+    assert.ok(entries.find(e => e.id === older.entryId).visualRetired);
+    assert.ok(entries.find(e => e.id === 1).feedbackOnly);
+    assert.deepEqual(readFileSync(again.media('a', 1, 'before').path), png);
+    assert.deepEqual(readFileSync(again.media('a', 1, 'after').path), alternate);
+    assert.deepEqual(readFileSync(again.media('b', 2, 'after').path), alternate);
+    assert.equal(again.feedback('a', {state: 'all'}).items.length, 1);
+  } finally { again.close(); }
+});
+
+test('a different project alone can retain media and maintenance never follows a linked folder', t => {
+  const { lib, root, other, home } = setup(t);
+  writeFileSync(join(root, 'a.png'), alternate);
+  writeFileSync(join(other, 'a.png'), alternate);
+  for (const project of ['a', 'b']) lib.submit(project, { ...update, study: { after: 'a.png' } });
+  const asset = lib.media('b', 2, 'after');
+  fill(lib, 100);
+  assert.deepEqual(readFileSync(asset.path), alternate);
+  assert.equal(lib.retention('a').files, 0);
+  writeFileSync(join(other, 'b.png'), png);
+  const copies = join(other, 'previews');
+  mkdirSync(copies);
+  symlinkSync(copies, join(home, 'previews'), 'junction');
+  const outside = join(copies, asset.id + '.jpg');
+  writeFileSync(outside, Buffer.from('ffd8ff11ffd9', 'hex'));
+  writeFileSync(asset.path, 'modified locally');
+  for (let i = 0; i < 100; i++) lib.submit('b', { ...update, key: 'other-' + i, study: { after: 'b.png' } });
+  assert.equal(readFileSync(asset.path, 'utf8'), 'modified locally');
+  assert.equal(readFileSync(outside).length, 6);
+  assert.equal(lib.retention('b').skipped, 2);
+  writeFileSync(asset.path, alternate);
+  assert.equal(lib.retention('b').files, 1);
+  assert.deepEqual(readFileSync(asset.path), alternate);
+  assert.equal(lib.retention('b', { apply: true }).removed, 1);
+  assert.equal(lib.retention('b').files, 0);
+  assert.equal(readFileSync(outside).length, 6);
+});

@@ -9,6 +9,7 @@ const help = `Hub · Local review desk
   node bin/hub.mjs serve [--port 4810]
   node bin/hub.mjs register <id> <name> <folder> [--url <build>] [--repo <repository>]
   node bin/hub.mjs summary <id>
+  node bin/hub.mjs retention <id> [--apply]
   node bin/hub.mjs submit <id> [update.json | -]
   node bin/hub.mjs feedback <id> [--stream <id>] [--state <open|seen|resolved|all>]
   node bin/hub.mjs acknowledge <id> <note-id> [--note <reply>]
@@ -53,6 +54,7 @@ const commands = {
   import: [2, 2, ['from']],
   submit: [1, 2, []],
   summary: [1, 1, []],
+  retention: [1, 1, ['apply']],
   feedback: [1, 1, ['stream', 'state', 'after']],
   acknowledge: [2, 2, ['note']],
 };
@@ -60,7 +62,7 @@ const commands = {
 function take(command, args) {
   if (!Object.hasOwn(commands, command)) throw new ReviewError(help);
   const [min, max, names] = commands[command];
-  const options = Object.fromEntries(names.map(option => [option, { type: 'string' }]));
+  const options = Object.fromEntries(names.map(option => [option, { type: option === 'apply' ? 'boolean' : 'string' }]));
   try {
     const { positionals, values } = parseArgs({ args, options, allowPositionals: true });
     if (positionals.length >= min && positionals.length <= max) return [values, ...positionals];
@@ -91,6 +93,7 @@ async function main([command, ...args]) {
       import: () => archive(lib, project, arg, options.from),
       submit: () => lib.submit(project, data(arg)),
       summary: () => lib.summary(project),
+      retention: () => lib.retention(project, options),
       feedback: () => lib.feedback(project, {
         stream: options.stream, state: options.state, afterId: Number(options.after ?? 0),
       }),

@@ -342,6 +342,23 @@ async function run(browser, cwd) {
         return pinned;
       });
       await view(browser, phone, page => mobile(page, link));
+      const writer = new Library(home);
+      try {
+        for (let i = 0; i < 99; i++) writer.submit('coast', { ...later, key: 'retain-' + i });
+      } finally { writer.close(); }
+      await call('submit_progress', { ...later, key: 'retain-latest' });
+      await view(browser, desktop, async page => {
+        await page.goto(server.url + '/?project=coast');
+        await expect(page.locator('#strip button')).toHaveCount(100);
+        await expect(page.locator('#position')).toHaveText('1 / 100');
+        await page.goto(link);
+        await expect(page.locator('#title')).toHaveText(pair.title);
+        await expect(page.locator('#notes .reply')).toHaveText('Recorded again.');
+        await expect(page.locator('#position')).toHaveText('1 / 1');
+        await page.goto(server.url + '/?project=coast#review/coast/waves');
+        await expect(page.locator('#copy')).toContainText('retired');
+        await expect(page.locator('#compose')).toBeHidden();
+      });
     } finally {
       await client.close();
     }

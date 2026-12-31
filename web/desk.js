@@ -212,7 +212,7 @@ function render() {
     get('list').hidden = false;
     return list(found, q);
   }
-  const visual = found.filter(e => e.study);
+  const visual = found.filter(e => e.study && !e.feedbackOnly);
   if (!item || !found.includes(item)) {
     item = visual[0] || found[0];
     note = undefined;
@@ -228,7 +228,7 @@ function render() {
   places.set('review/' + filter, { id: item.id, side, search });
   document.title = item.title + ' · Hub';
   get('review').hidden = false;
-  review({ entries: visual, item, project: project(item.project), comments: db.feedback, side, focus: note },
+  review({ entries: item.feedbackOnly ? [item] : visual, item, project: project(item.project), comments: db.feedback, side, focus: note },
     { show, save: (id, value) => write(id, 'feedback', value), resolve });
   note = undefined;
 }

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 import { directory, ReviewError, stageStudy } from './media.mjs';
+import { order, retire, visualWindow } from './retention.mjs';
 import {
   ackSchema, commentSchema, idSchema, inboxSchema, progressSchema, projectSchema, resolutionSchema,
 } from './schema.mjs';
@@ -47,9 +48,17 @@ function contains(root, path) {
 }
 const overlaps = (a, b) => contains(a, b) || contains(b, a);
 
-function entry(row) {
+function entry(row, outside) {
   const { record, imported, ...header } = row;
-  return { ...header, imported: Boolean(imported), ...JSON.parse(record) };
+  const result = { ...header, imported: Boolean(imported), ...JSON.parse(record) };
+  if (outside.has(row.id)) {
+    if (outside.get(row.id)) result.feedbackOnly = true;
+    else {
+      delete result.study;
+      result.visualRetired = true;
+    }
+  }
+  return result;
 }
 
 function publicProject(row) {
@@ -57,7 +66,6 @@ function publicProject(row) {
 }
 
 const recordFields = 'id,project,created,imported,observed,record';
-const order = 'imported ASC,observed DESC,id DESC';
 const feedbackFields = `f.*,e.project,e.stream,e.token AS key,
   json_extract(e.record,'$.title') AS title, json_extract(e.record,'$.revision') AS revision,
   json_extract(e.record,'$.study.camera') AS camera, json_extract(e.record,'$.study.frame') AS frame,
@@ -139,7 +147,7 @@ export class Library {
     const media = stageStudy(this.#home, snapshot?.root ?? registration.root, study);
     try {
       const record = JSON.stringify({ ...info, study: media.saved });
-      return this.#write(() => {
+      const receipt = this.#write(() => {
         const existing = this.#db.prepare('SELECT id,record FROM entry WHERE project=? AND token=?').get(project, info.key);
         if (existing) {
           if (record !== existing.record) throw new ReviewError('Key already used for another update. Choose a new key.');
@@ -151,22 +159,38 @@ export class Library {
           VALUES(?,?,?,?,?,?,?)`).run(project, info.key, info.stream, now, snapshot ? 1 : 0, snapshot?.observed ?? null, record);
         return { entryId: result.lastInsertRowid, duplicate: false };
       }, media.undo);
+      if (study) {
+        try {
+          const report = this.retention(project, { apply: true });
+          if (report.skipped) receipt.cleanupPending = true;
+        } catch {
+          // Ingestion is already durable. Do not invite a duplicate submission.
+          receipt.cleanupPending = true;
+        }
+      }
+      return receipt;
     } finally {
       media.discard();
     }
   }
 
+  retention(project, { apply = false } = {}) {
+    this.#project(project);
+    return this.#write(() => retire(this.#db, this.#home, project, apply === true));
+  }
+
   #entry(project, id) {
     const row = this.#db.prepare('SELECT ' + recordFields + ' FROM entry WHERE project=? AND id=?').get(project, id);
     if (!row) throw new ReviewError('Update not found in this project.');
-    return entry(row);
+    return entry(row, visualWindow(this.#db, project).outside);
   }
 
   summary(project) {
     const info = publicProject(this.#project(project));
+    const { outside } = visualWindow(this.#db, project);
     const streams = this.#db.prepare(`SELECT ${recordFields} FROM (
       SELECT *, row_number() OVER(PARTITION BY stream ORDER BY ${order}) AS r FROM entry WHERE project=?
-    ) WHERE r=1 ORDER BY ${order}`).all(project).map(entry);
+    ) WHERE r=1 ORDER BY ${order}`).all(project).map(row => entry(row, outside));
     const { count } = this.#db.prepare(`SELECT count(*) AS count FROM feedback f JOIN entry e ON f.entryId=e.id
       WHERE e.project=? AND f.state='open'`).get(project);
     return { project: info, streams, unread: count };
@@ -190,7 +214,8 @@ export class Library {
     this.#db.exec('BEGIN');
     try {
       const projects = this.#db.prepare('SELECT id,name,url,repo FROM project ORDER BY rowid').all();
-      const entries = this.#db.prepare('SELECT ' + recordFields + ' FROM entry ORDER BY ' + order).all().map(entry);
+      const { outside } = visualWindow(this.#db);
+      const entries = this.#db.prepare('SELECT ' + recordFields + ' FROM entry ORDER BY ' + order).all().map(row => entry(row, outside));
       const feedback = this.#db.prepare('SELECT f.*,e.project,e.stream FROM feedback f JOIN entry e ON f.entryId=e.id ORDER BY f.id DESC').all();
       if (previews) {
         const available = this.#previews();
@@ -223,6 +248,7 @@ export class Library {
     const { entryId, body, side, x, y, seconds } = check(commentSchema, input);
     return this.#write(() => {
       const item = this.#entry(project, entryId);
+      if (item.visualRetired) throw new ReviewError('This visual update has retired. Select a current study.');
       const media = item.study?.[side];
       if (side && !media) throw new ReviewError('Select a frame from this update.');
       if (seconds != null && !media?.type.startsWith('video/')) throw new ReviewError('Time only applies to a clip.');

@@ -4,6 +4,10 @@
     {
       "id": 0,
       "theme": "review"
+    },
+    {
+      "id": 1,
+      "theme": "visual-retention"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 Review changes from several games in one local workspace. A study can be a single picture, a matched pair or a clip. A comment can point to the exact image, location and time a reviewer had in front of them.
 
-Each game keeps its own build, tests, gallery and release process. Hub accepts progress through the command line and the Model Context Protocol (MCP). All four MCP tools operate on one registered project at a time.
+Each project keeps its build, tests, deliverables and release process. Use Hub as the shared review gallery for visual updates. Hub accepts progress through the command line and the Model Context Protocol (MCP). All four MCP tools operate on one registered project at a time.
 
 ## Start here
 
@@ -49,7 +49,20 @@ node bin/hub.mjs summary coast
 node bin/hub.mjs feedback coast
 ```
 
-For standard input, use `node bin/hub.mjs submit coast -`. An identical retry returns the existing entry. Use a new key for every changed update. The original images can be replaced once Hub returns a receipt. Each stored frame keeps its own copy by content hash.
+For standard input, use `node bin/hub.mjs submit coast -`. An identical retry returns the existing entry. Use a new key for every changed update. Open the stored study after Hub returns a receipt, then remove only disposable source captures. Keep original project work, releases and required evidence separately. Hub shares identical media by content hash.
+
+## Visual retention
+
+The review strip keeps the newest 100 visual updates per project across all streams. One still, a matched pair or a clip counts as one study. Text reports and identical retries take no slots. Live updates come first, then dated imports by observation time, then undated imports in reverse insertion order. A sufficiently old backfill may retire immediately.
+
+The CLI and MCP use the same storage path. After a successful visual submission Hub removes unreferenced copies and thumbnails outside the limit. Text, keys and notes stay in the library. Studies with feedback remain accessible through their notes and direct links outside the strip. Any current study or feedback in any project protects both sides of its comparison. Keep unique evidence or final products outside Hub.
+
+Preview a project's cleanup, then apply it to an existing library or retry after a busy file. The commands inspect only Hub's recorded assets. A receipt with `cleanupPending` means submission succeeded but cleanup needs a retry. Investigate any skipped files.
+
+```sh
+node bin/hub.mjs retention coast
+node bin/hub.mjs retention coast --apply
+```
 
 | Field | Use |
 | --- | --- |
@@ -65,7 +78,7 @@ See [the input schemas](src/schema.mjs) for field limits. Hub checks file contai
 
 ## Review and steer
 
-Review groups each pair under one thumbnail. Use the arrow keys to browse, **B** to switch versions, **F** to expand, and **P** to place a pin. Open a clip at the moment you want to discuss. Click the frame and write a note. Use Ctrl+Enter or Command+Enter to save it. The original study link continues to work when a newer update comes in.
+Review groups each pair under one thumbnail. Use the arrow keys to browse, **B** to switch versions, **F** to expand, and **P** to place a pin. Open a clip at the moment you want to discuss. Click the frame and write a note. Use Ctrl+Enter or Command+Enter to save it. A retired study link still shows the text. Studies with feedback keep their original media.
 
 Activity shows the contributor, status and latest change for each stream. Select Decisions to see the latest questions and blockers. Feedback brings notes together across projects. An agent can mark a note seen and send a short reply. The reviewer can resolve or reopen it.
 
@@ -102,7 +115,7 @@ Start Node directly so stdout carries only protocol messages. Hub uses the [offi
 
 ## Bring in an existing gallery
 
-Start by mirroring a few verified comparisons. Keep the original gallery open for review while you check the pairings. A local archive is a JSON list in display chronology, oldest first. Each element has an `input` matching the submission above and an optional `observedAt` in ISO 8601 with a time zone. Leave dates out if the source did not record them.
+Import only the recent comparisons needed for review. Verify each pairing before retiring any disposable copies. A local archive is a JSON list in display chronology, oldest first. Each element has an `input` matching the submission above and an optional `observedAt` in ISO 8601 with a time zone. Leave dates out if the source did not record them.
 
 ```sh
 node bin/hub.mjs import coast archive.json --from ../gallery

@@ -25,6 +25,8 @@ function detail(item, project, side) {
   get('eyebrow').textContent = project.name + '  /  ' + label(item.stream);
   get('title').textContent = item.title;
   get('copy').textContent = prior ? study.beforeNote || 'In the updated view — ' + item.summary : item.summary;
+  get('compose').hidden = Boolean(item.visualRetired);
+  if (item.visualRetired) get('copy').append(' The visual has retired from the latest 100 updates.');
   const credit = get('credit');
   credit.replaceChildren(el('span', status[item.status], item.status), el('span', item.actor));
   const open = get('openBuild');
@@ -216,6 +218,7 @@ export function review(state, handlers) {
   compare.querySelector('span').textContent = side === 'before' ? 'Show after' : 'Show before';
   display(item, side, placePin, focus?.seconds ?? undefined);
   if (item.study) browse();
+  else strip.hidden = true;
   drawNotes(focus);
   sync();
 }

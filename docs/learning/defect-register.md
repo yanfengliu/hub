@@ -2,6 +2,7 @@
 
 | Symptom | Cause and correction | Recheck |
 | --- | --- | --- |
+| Visual updates accumulate indefinitely. | Enforce one 100-study limit across all streams per project. Retire only unreferenced Hub copies after commit. | Submit 101 studies, retry, backfill and open an older feedback link. Verify protected and shared files survive. |
 | The pointer misses the second comparison click. | Headings and notes can wrap differently. Lay out the stage and controls independently of the text. | Click the same coordinates repeatedly on desktop and at phone width. |
 | A change takes two places in the strip. | Separate image records confuse browsing and comparing. Give one study two sides and one key. | Switch sides with B and move to another study with the arrows. Count slots before and after. |
 | A comment points to the wrong picture. | A note on the earlier frame inherited current media and revision. Read both from the recorded side. | Pin the earlier frame, submit a later revision, open the note and verify the frame and revision. |
