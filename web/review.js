@@ -9,11 +9,12 @@ export function el(tag, text, cls) {
 }
 export const label = text => text.replaceAll('-', ' ').replace(/^./, x => x.toUpperCase());
 export const status = { working: 'In progress', review: 'In review', blocked: 'Blocked', done: 'Complete' };
+const timestamp = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+});
 export const when = e => {
   const date = e.imported ? e.observed : e.created;
-  return date ? new Intl.DateTimeFormat(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-  }).format(new Date(date)) : 'Imported';
+  return date ? timestamp.format(new Date(date)) : 'Imported';
 };
 
 function pair(term, value) {
