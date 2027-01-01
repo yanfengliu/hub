@@ -7,6 +7,7 @@ import { Library, ReviewError } from '../src/store.mjs';
 const help = `Hub · Local review desk
 
   node bin/hub.mjs serve [--port 4810]
+  node bin/hub.mjs onboard <folder>
   node bin/hub.mjs register <id> <name> <folder> [--url <build>] [--repo <repository>]
   node bin/hub.mjs summary <id>
   node bin/hub.mjs retention <id> [--apply]
@@ -50,6 +51,7 @@ function archive(library, project, file, root) {
 
 const commands = {
   serve: [0, 0, ['port']],
+  onboard: [1, 1, []],
   register: [3, 3, ['url', 'repo']],
   import: [2, 2, ['from']],
   submit: [1, 2, []],
@@ -89,6 +91,7 @@ async function main([command, ...args]) {
   const lib = new Library();
   try {
     const output = {
+      onboard: () => lib.onboard(resolve(project)),
       register: () => lib.register({ id: project, name: arg, root: resolve(folder), ...options }),
       import: () => archive(lib, project, arg, options.from),
       submit: () => lib.submit(project, data(arg)),

@@ -105,6 +105,19 @@ function reviewTest(name, check) {
   });
 }
 
+reviewTest('onboarding reuses a folder and never reassigns another project', async ({ cwd, cli, desk }) => {
+  assert.equal(cli(['onboard', 'game']).id, 'lights');
+  assert.equal(cli(['onboard', 'game']).name, 'Lamp Study');
+  mkdirSync(join(cwd, 'Bay_View'));
+  const bay = cli(['onboard', 'Bay_View']);
+  assert.equal(bay.id, 'bay-view');
+  assert.deepEqual(cli(['onboard', 'Bay_View']), bay);
+  mkdirSync(join(cwd, 'bay-view'));
+  assert.match(cli(['onboard', 'bay-view'], { fail: true }), /already assigned/);
+  assert.match(cli(['onboard', 'library'], { fail: true }), /separate/);
+  assert.equal((await desk()).projects.length, 2);
+});
+
 reviewTest('an interrupted CLI import resumes once and leaves the live stream first', async ({ cwd, cli, desk, entryId }) => {
   const initial = await desk();
   assert.deepEqual(initial.projects.map(p => p.id), ['lights']);

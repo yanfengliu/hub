@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -115,19 +115,32 @@ export class Library {
   }
 
   register(options) {
-    const { id, name, root, url, repo } = check(projectSchema, options);
-    const base = directory(root);
+    const project = check(projectSchema, options);
+    return this.#write(() => this.#register(project, directory(project.root)));
+  }
+
+  onboard(folder) {
+    const base = directory(folder);
     return this.#write(() => {
-      const prior = this.#db.prepare('SELECT id,root FROM project').all();
-      if (overlaps(base, this.#home)) throw new ReviewError('Keep the project separate from the review library.');
-      if (prior.some(p => p.id === id ? p.root !== base : overlaps(p.root, base))) {
-        throw new ReviewError('The project or its folder is already assigned.');
-      }
-      this.#db.prepare(`INSERT INTO project(id,name,root,url,repo) VALUES(?,?,?,?,?)
-        ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=coalesce(excluded.url,project.url),
-        repo=coalesce(excluded.repo,project.repo)`).run(id, name, base, url ?? null, repo ?? null);
-      return publicProject(this.#project(id));
+      const existing = this.#db.prepare('SELECT * FROM project WHERE root=?').get(base);
+      if (existing) return publicProject(existing);
+      const name = basename(base).replace(/[-_]+/g, ' ').trim();
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (!idSchema.safeParse(id).success) throw new ReviewError('Use register with an explicit project ID.');
+      return this.#register(check(projectSchema, { id, name, root: base }), base);
     });
+  }
+
+  #register({ id, name, url, repo }, base) {
+    const prior = this.#db.prepare('SELECT id,root FROM project').all();
+    if (overlaps(base, this.#home)) throw new ReviewError('Keep the project separate from the review library.');
+    if (prior.some(p => p.id === id ? p.root !== base : overlaps(p.root, base))) {
+      throw new ReviewError('The project or its folder is already assigned.');
+    }
+    this.#db.prepare(`INSERT INTO project(id,name,root,url,repo) VALUES(?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=coalesce(excluded.url,project.url),
+      repo=coalesce(excluded.repo,project.repo)`).run(id, name, base, url ?? null, repo ?? null);
+    return publicProject(this.#project(id));
   }
 
   submit(project, input) {
