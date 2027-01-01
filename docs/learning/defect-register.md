@@ -2,6 +2,7 @@
 
 | Symptom | Cause and correction | Recheck |
 | --- | --- | --- |
+| Reviewers cannot tell which end of the strip is newest. | Mark the first result, label the direction and show the selected date. Keep the current study selected when newer work arrives. | Jump from the last result with the button and Home. Check live insertion, one-result views and a project picker with 50 empty projects. |
 | Visual updates accumulate indefinitely. | Enforce one 100-study limit across all streams per project. Retire only unreferenced Hub copies after commit. | Submit 101 studies, retry, backfill and open an older feedback link. Verify protected and shared files survive. |
 | The pointer misses the second comparison click. | Headings and notes can wrap differently. Lay out the stage and controls independently of the text. | Click the same coordinates repeatedly on desktop and at phone width. |
 | A change takes two places in the strip. | Separate image records confuse browsing and comparing. Give one study two sides and one key. | Switch sides with B and move to another study with the arrows. Count slots before and after. |

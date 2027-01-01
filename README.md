@@ -16,6 +16,8 @@ npm start
 
 Open [the local review desk](http://127.0.0.1:4810). Use `node bin/hub.mjs serve --port 4811` to choose another port. Stop the viewer with Ctrl+C. Agents can record progress while the viewer is closed.
 
+From any sibling checkout, run `node ../hub/bin/hub.mjs onboard .` before submitting. It returns the existing project ID or registers the folder once, deriving a lowercase ID from its name. If two names produce the same ID, use `register` with a distinct ID. For work on Hub itself, use `node bin/hub.mjs register hub Hub output` with an existing `output/` folder and give paths relative to that folder. This keeps captures separate from the library.
+
 The project ID is a lowercase slug. The folder must exist. Give each game a separate folder. Use `--url` for a known playable build and `--repo` for its source link. To update a name or link, repeat the registration with the same ID and folder.
 
 ## Share a change
@@ -77,6 +79,10 @@ node bin/hub.mjs retention coast --apply
 See [the input schemas](src/schema.mjs) for field limits. Hub checks file containers before ingesting a pair. The browser needs a decoder for the selected video codec.
 
 ## Review and steer
+
+**All projects** combines visual updates in one strip. Use a project tab to narrow the view or **Browse** to select any registered project, including one waiting for its first submission. Share a project link such as [Coast](http://127.0.0.1:4810/?project=coast#review) to open its newest available study.
+
+The newest study is on the left. Move right for older work. Use **Home** or **Jump to newest** to return to the first result without clearing the filter. A new submission leaves the current frame and draft in place.
 
 Review groups each pair under one thumbnail. Use the arrow keys to browse, **B** to switch versions, **F** to expand, and **P** to place a pin. Open a clip at the moment you want to discuss. Click the frame and write a note. Use Ctrl+Enter or Command+Enter to save it. A retired study link still shows the text. Studies with feedback keep their original media.
 

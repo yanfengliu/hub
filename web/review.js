@@ -28,7 +28,7 @@ function detail(item, project, side) {
   get('compose').hidden = Boolean(item.visualRetired);
   if (item.visualRetired) get('copy').append(' The visual has retired from the latest 100 updates.');
   const credit = get('credit');
-  credit.replaceChildren(el('span', status[item.status], item.status), el('span', item.actor));
+  credit.replaceChildren(el('span', status[item.status], item.status), el('span', item.actor), el('span', when(item)));
   const open = get('openBuild');
   open.hidden = !(item.buildUrl || project.url);
   open.textContent = item.buildUrl ? 'Open build ↗' : 'Open project ↗';
@@ -91,11 +91,12 @@ function browse() {
     for (const entry of entries) {
       const button = el('button');
       const thumb = preview(entry);
-      button.title = entry.title;
+      button.title = entry.title + ' · ' + when(entry);
       button.dataset.id = entry.id;
       button.setAttribute('aria-label', entry.title);
       button.onclick = () => actions.show(entry);
       button.append(thumb);
+      if (entries.length > 1 && entry === entries[0]) button.append(el('span', 'Newest', 'latest'));
       if (entry.study.after.type.startsWith('video/')) button.append(el('span', '▶'));
       strip.append(button);
       loader.observe(thumb);
@@ -108,7 +109,11 @@ function browse() {
     if (selected && active) button.focus({ preventScroll: true });
   }
   get('position').textContent = (index + 1) + ' / ' + entries.length;
-  for (const id of ['prev', 'next']) get(id).disabled = entries.length < 2;
+  get('prev').disabled = index === 0;
+  get('next').disabled = index === entries.length - 1;
+  get('newest').disabled = index === 0;
+  get('newest').textContent = index === 0 ? 'Newest first' : '← Jump to newest';
+  get('order').hidden = entries.length <= 1;
   strip.hidden = entries.length <= 1;
   reveal();
   // Load the visible row immediately, before the observer's first callback.
@@ -242,8 +247,9 @@ get('compare').onclick = () => {
 function step(shift) {
   const list = data.entries;
   const pos = list.findIndex(row => row.id === data.item.id);
-  if (list.length) actions.show(list[(pos + shift + list.length) % list.length]);
+  if (list[pos + shift]) actions.show(list[pos + shift]);
 }
+get('newest').onclick = () => actions.show(data.entries[0]);
 get('prev').onclick = () => step(-1);
 get('next').onclick = () => step(1);
 note.oninput = sync;
@@ -286,7 +292,7 @@ export function shortcut(e) {
     return;
   }
   if (!data?.item.study) return;
-  const command = { arrowleft: 'prev', arrowright: 'next', b: 'compare', p: 'pin', f: 'expand' }[e.key.toLowerCase()];
+  const command = { arrowleft: 'prev', arrowright: 'next', home: 'newest', b: 'compare', p: 'pin', f: 'expand' }[e.key.toLowerCase()];
   if (command) {
     e.preventDefault();
     if (!e.repeat || e.key.startsWith('Arrow')) get(command).click();

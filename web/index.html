@@ -27,6 +27,11 @@
 <main class="wrap">
   <div id="tools">
     <nav id="projects" aria-label="Projects"></nav>
+    <label class="picker">
+      <span id="projectCount"></span>
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      <select id="projectPicker" aria-label="Choose project"></select>
+    </label>
     <div class="search">
       <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 5.5 5.5"/></svg>
       <input type="search" id="search" placeholder="Search studies" aria-label="Search" autocomplete="off" maxlength="120">
@@ -48,9 +53,9 @@
             <span>Compare</span><kbd>B</kbd>
           </button>
           <div class="step">
-            <button id="prev" class="icon-button" aria-label="Previous study" title="Previous study (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button id="prev" class="icon-button" aria-label="Newer study" title="Newer study (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
             <output id="position" aria-label="Position"></output>
-            <button id="next" class="icon-button" aria-label="Next study" title="Next study (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button id="next" class="icon-button" aria-label="Older study" title="Older study (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
           <div class="actions">
             <button id="pin" class="icon-button" aria-label="Pin feedback on frame" title="Pin feedback on frame (P)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
@@ -59,7 +64,11 @@
           </div>
         </div>
       </div>
-      <div id="strip" aria-label="Studies" role="group"></div>
+      <div id="order" hidden>
+        <button id="newest" title="Jump to newest study (Home)" aria-keyshortcuts="Home"></button>
+        <span>Older →</span>
+      </div>
+      <div id="strip" aria-label="Studies, newest first" role="group"></div>
     </div>
     <aside>
       <div id="details">
@@ -95,7 +104,8 @@
 <dialog id="shortcuts">
   <div class="line"><h2>Keyboard shortcuts</h2><button aria-label="Close">×</button></div>
   <dl>
-    <dt>Browse studies</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt>Newer / older study</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt>Newest study</dt><dd><kbd>Home</kbd></dd>
     <dt>Compare versions</dt><dd><kbd>B</kbd></dd>
     <dt>Expand viewer</dt><dd><kbd>F</kbd></dd>
     <dt>Place a pin</dt><dd><kbd>P</kbd></dd>

@@ -71,9 +71,18 @@ const scroll = new IntersectionObserver(entries => {
 });
 function projectTabs() {
   const bar = get('projects');
-  const options = [{ id: '', name: 'All projects' }, ...db.projects];
-  if (bar.dataset.version !== JSON.stringify(options)) {
-    bar.dataset.version = JSON.stringify(options);
+  const picker = get('projectPicker');
+  const all = { id: '', name: 'All projects' };
+  const active = new Set(db.entries.map(entry => entry.project));
+  const options = [all, ...db.projects.filter(p => active.has(p.id) || p.id === filter)];
+  const version = JSON.stringify([options, db.projects]);
+  if (bar.dataset.version !== version) {
+    bar.dataset.version = version;
+    picker.replaceChildren();
+    for (const p of [all, ...db.projects.toSorted((a, b) => a.name.localeCompare(b.name))]) {
+      picker.add(new Option(p.name, p.id));
+    }
+    get('projectCount').textContent = 'Browse (' + db.projects.length + ')';
     bar.replaceChildren();
     for (const p of options) {
       const button = el('button', p.name);
@@ -82,11 +91,13 @@ function projectTabs() {
       bar.append(button);
     }
   }
+  picker.value = filter;
   for (const b of bar.children) b.setAttribute('aria-current', String(filter === b.dataset.project));
   const selected = bar.querySelector('[aria-current=true]');
   if (selected.offsetLeft < bar.scrollLeft || selected.offsetLeft + selected.offsetWidth > bar.scrollLeft + bar.clientWidth)
     bar.scrollLeft = selected.offsetLeft - (bar.clientWidth - selected.offsetWidth) / 2;
 }
+get('projectPicker').onchange = e => section(page, e.target.value);
 function empty(title, subtitle, command) {
   const block = get('empty');
   block.hidden = false;

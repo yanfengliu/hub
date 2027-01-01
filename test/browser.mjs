@@ -109,6 +109,11 @@ async function side(page, expected) {
 
 async function compare(page) {
   await expect(page.locator('#position')).toHaveText('1 / 3');
+  await expect(page.locator('#newest')).toHaveText('Newest first');
+  await expect(page.locator('#prev')).toBeDisabled();
+  await expect(page.locator('#strip button').first().locator('.latest')).toHaveText('Newest');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#position')).toHaveText('1 / 3');
   await expect(page.locator('#strip button')).toHaveCount(3);
   await expect(page.locator('#strip').getByRole('button', { name: pair.title })).toHaveCount(1);
   await side(page, 'after');
@@ -146,6 +151,7 @@ async function keysAndLink(page) {
   await active.click();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#title')).toHaveText('Shoreline');
+  await expect(page.locator('#newest')).toContainText('Jump to newest');
   await expect(active).toBeFocused();
   await expect(page.locator('#compare')).toBeDisabled();
   await page.keyboard.press('ArrowLeft');
@@ -187,6 +193,8 @@ async function pinAndReply(page, call, entryId) {
   await call('submit_progress', later);
   // Wait for the live desk refresh, without forcing navigation or reloading.
   await expect(page.locator('#position')).toHaveText('2 / 4', { timeout: 15_000 });
+  await expect(page.locator('#newest')).toBeEnabled();
+  await expect(page.locator('#strip .latest')).toHaveCount(1);
   await expect(page.locator('#title')).toHaveText(pair.title);
   await side(page, 'before');
   await expect(note).toHaveValue(comment);
@@ -220,7 +228,7 @@ async function pinAndReply(page, call, entryId) {
   await expect(page.locator('#title')).toHaveText('Shoreline');
   await page.locator('#strip').getByRole('button', { name: pair.title }).click();
   await side(page, 'after');
-  await page.getByRole('button', { name: 'Previous study' }).click();
+  await page.getByRole('button', { name: 'Newer study' }).click();
   await expect(page.locator('#title')).toHaveText(later.title);
   await expect(page.locator('#notes .comment, #screen .pin')).toHaveCount(0);
   await expect(note).toHaveValue('');
@@ -257,6 +265,7 @@ async function filters(page) {
   await page.getByRole('button', { name: 'Ridge', exact: true }).click();
   await expect(page.locator('#title')).toHaveText('Hill path');
   await expect(page.locator('#position')).toHaveText('1 / 1');
+  await expect(page.locator('#order')).toBeHidden();
   await expect(page.locator('#notes .comment')).toHaveCount(0);
   await page.getByRole('button', { name: 'All projects', exact: true }).click();
   await page.keyboard.press('/');
@@ -344,13 +353,33 @@ async function run(browser, cwd) {
       await view(browser, phone, page => mobile(page, link));
       const writer = new Library(home);
       try {
+        for (let i = 0; i < 50; i++) {
+          const id = 'empty-' + i, root = join(cwd, id);
+          mkdirSync(root);
+          writer.onboard(root);
+        }
         for (let i = 0; i < 99; i++) writer.submit('coast', { ...later, key: 'retain-' + i });
       } finally { writer.close(); }
       await call('submit_progress', { ...later, key: 'retain-latest' });
-      await view(browser, desktop, async page => {
+      for (const size of [desktop, phone]) await view(browser, size, async page => {
         await page.goto(server.url + '/?project=coast');
+        const picker = page.getByRole('combobox', { name: 'Choose project' });
+        await expect(page.locator('#projects button')).toHaveCount(3);
+        await picker.selectOption('empty-49');
+        await expect(page.locator('#empty')).toContainText('Waiting for a first update');
+        await expect(page.locator('#projects button[aria-current=true]')).toHaveText('empty 49');
+        await picker.selectOption('coast');
         await expect(page.locator('#strip button')).toHaveCount(100);
         await expect(page.locator('#position')).toHaveText('1 / 100');
+        await page.locator('#strip button').last().click();
+        await expect(page.locator('#next')).toBeDisabled();
+        await page.locator('#newest').click();
+        await expect(page.locator('#position')).toHaveText('1 / 100');
+        await expect(page.locator('#strip .latest')).toBeInViewport();
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Home');
+        await expect(page.locator('#position')).toHaveText('1 / 100');
+        await fits(page, size.width);
         await page.goto(link);
         await expect(page.locator('#title')).toHaveText(pair.title);
         await expect(page.locator('#notes .reply')).toHaveText('Recorded again.');
